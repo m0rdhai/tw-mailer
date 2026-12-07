@@ -28,7 +28,7 @@ bool ClientSocket::connectToServer(std::string ip, int port)
         return false;
     }
 
-    //Adresse initialisieren
+    //Adresse initialisierenn
     struct sockaddr_in address;
     std::memset(&address, 0, sizeof(address));
     address.sin_family = AF_INET;
