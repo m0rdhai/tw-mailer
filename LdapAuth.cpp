@@ -32,8 +32,8 @@ bool LdapAuth::authenticate(const std::string& username, const std::string& pass
         return false;
     }
 
-    // 3. Distinguished Name (DN) zusammenbauen (z.B. uid=if23b123,dc=technikum-wien,dc=at)
-    std::string dn = "uid=" + username + ",dc=technikum-wien,dc=at";
+   
+   std::string dn = "uid=" + username + ",ou=People,dc=technikum-wien,dc=at";
 
     struct berval cred;
     cred.bv_val = (char*)password.c_str();
