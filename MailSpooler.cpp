@@ -32,6 +32,7 @@ std::vector<std::filesystem::path> MailSpooler::getSortedUserFiles(const std::st
 }
 
 MailSpooler::MailSpooler(const std::string& spoolDir) : spoolDir_(spoolDir) {
+    std::lock_guard<std::mutex> lock(spoolMutex_);
     if (!std::filesystem::exists(spoolDir_)) {
         std::filesystem::create_directories(spoolDir_);
     }
@@ -39,6 +40,7 @@ MailSpooler::MailSpooler(const std::string& spoolDir) : spoolDir_(spoolDir) {
 
 bool MailSpooler::saveMessage(const std::string& sender, const std::string& receiver,
                              const std::string& subject, const std::string& message) {
+    std::lock_guard<std::mutex> lock(spoolMutex_);
     try {
         std::filesystem::path userPath = getUserDir(receiver);
         if (!std::filesystem::exists(userPath)) {
@@ -68,6 +70,7 @@ bool MailSpooler::saveMessage(const std::string& sender, const std::string& rece
 }
 
 std::vector<std::string> MailSpooler::listSubjects(const std::string& username) {
+    std::lock_guard<std::mutex> lock(spoolMutex_);
     std::vector<std::string> subjects;
     std::vector<std::filesystem::path> files = getSortedUserFiles(username);
 
@@ -85,6 +88,7 @@ std::vector<std::string> MailSpooler::listSubjects(const std::string& username) 
 }
 
 bool MailSpooler::readMessage(const std::string& username, int messageNum, std::string& outSender, std::string& outReceiver, std::string& outSubject, std::string& outContent) {
+    std::lock_guard<std::mutex> lock(spoolMutex_);
     std::vector<std::filesystem::path> files = getSortedUserFiles(username);
 
     if (messageNum <= 0 || messageNum > static_cast<int>(files.size())) {
@@ -108,6 +112,7 @@ bool MailSpooler::readMessage(const std::string& username, int messageNum, std::
 }
 
 bool MailSpooler::deleteMessage(const std::string& username, int messageNum) {
+    std::lock_guard<std::mutex> lock(spoolMutex_);
     std::vector<std::filesystem::path> files = getSortedUserFiles(username);
 
     if (messageNum <= 0 || messageNum > static_cast<int>(files.size())) {
