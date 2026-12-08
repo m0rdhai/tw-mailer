@@ -6,11 +6,21 @@
 
 class ClientUI {
 public:
-    void run(ClientSocket& client);
+    ClientUI(ClientSocket& socket);
+    void run();
     void printMenu();
+
+    void handleLogin();
+    void handleSend();
+    void handleList();
+    void handleRead();
+    void handleDel();
 
 private:
     ProtocolSerializerValidator m_validator;
+    
+    ClientSocket& socket_;    
+    bool isLoggedIn_;
 };
 
-#endif
+#endif // CLIENT_UI_H

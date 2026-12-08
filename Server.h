@@ -4,6 +4,8 @@
 #include <string>
 #include <atomic>
 #include "MailSpooler.h"
+#include "LdapAuth.h"
+#include "BlacklistManager.h"
 
 class Server {
 private:
@@ -12,10 +14,12 @@ private:
     MailSpooler spooler_;
     int serverSocket_;
     std::atomic<bool> running_;
+    LdapAuth ldapAuth_;
+    BlacklistManager blacklist_;
 
     bool readLine(int clientSocket, std::string& outLine);
     void sendResponse(int clientSocket, const std::string& response);
-    void handleClient(int clientSocket);
+    void handleClient(int clientSocket, const std::string& clientIp);
 
 public:
     Server(int port, const std::string& spoolDir);

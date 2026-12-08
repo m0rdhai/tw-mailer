@@ -28,8 +28,8 @@ int main(int argc, char* argv[])
     //std::string welcomeMessage = client.readline();
     //std::cout << "<< " << welcomeMessage;
 
-    ClientUI ui;
-    ui.run(client);
+    ClientUI ui(client);
+    ui.run();
 
     std::cout << "Programm beendet.\n";
     return 0;

@@ -1,13 +1,27 @@
 #include "ClientUI.h"
 #include <iostream>
 #include <string>
+#include "TerminalInput.h"
+
+ClientUI::ClientUI(ClientSocket& socket) : socket_(socket), isLoggedIn_(false) {}
 
 void ClientUI::printMenu() 
 {
-    std::cout << "\n(1) SEND | (2) LIST | (3) READ | (4) DEL | (5) QUIT\n";
-    std::cout << "Choose an option (1-5): ";
+    std::cout << "\n=== TW-Mailer Pro Client ===" << std::endl;
+    if (!isLoggedIn_) {
+        std::cout << "(1) LOGIN\n";
+        std::cout << "(5) QUIT\n";
+    } else {
+        std::cout << "(1) SEND\n";
+        std::cout << "(2) LIST\n";
+        std::cout << "(3) READ\n";
+        std::cout << "(4) DEL\n";
+        std::cout << "(5) QUIT\n";
+    }
+    std::cout << "Wähle eine Option: ";
 }
-void ClientUI::run(ClientSocket& client) 
+
+void ClientUI::run() 
 {
     int choice = 0;
 
@@ -19,15 +33,26 @@ void ClientUI::run(ClientSocket& client)
         }
         std::cin.ignore();
 
+        if (!isLoggedIn_) {
+            if (choice == 1) {
+                handleLogin();
+            } else if (choice == 5) {
+                socket_.sendData("QUIT\n");
+                std::cout << "Auf Wiedersehen!\n";
+                break;
+            } else {
+                std::cout << "Ungültige Auswahl. Bitte zuerst einloggen (Option 1)!\n";
+            }
+            continue;
+        }
+
         std::string payload = "";
+        bool validChoice = true;
 
         switch (choice) 
         {
             case 1: { 
-                std::string sender, receiver, subject, message = "", line;
-                
-                std::cout << "Absender (max. 8 Zeichen): ";
-                std::getline(std::cin, sender);
+                std::string receiver, subject, message = "", line;
                 
                 std::cout << "Empfänger (max. 8 Zeichen): ";
                 std::getline(std::cin, receiver);
@@ -50,35 +75,28 @@ void ClientUI::run(ClientSocket& client)
                     message += line + "\n";
                 }
 
-                payload = m_validator.serializeSend(sender, receiver, subject, message);
+                payload = m_validator.serializeSend(receiver, subject, message);
                 break;
             }
             case 2: 
             {
-                std::string user;
-                std::cout << "Benutzername vom Empfaenger: ";
-                std::getline(std::cin, user);
-                payload = m_validator.serializeList(user);
+                payload = m_validator.serializeList();
                 break;
             }
-            case 3: 
+            case 3:
             { 
-                std::string user, msgNum;
-                std::cout << "Benutzername vom Empfaenger: ";
-                std::getline(std::cin, user);
+                std::string msgNum;
                 std::cout << "Nachrichtennummer: ";
                 std::getline(std::cin, msgNum);
-                payload = m_validator.serializeRead(user, msgNum);
+                payload = m_validator.serializeRead(msgNum); 
                 break;
             }
-            case 4: 
+            case 4:
             { 
-                std::string user, msgNum;
-                std::cout << "Benutzername vom Empfaenger: ";
-                std::getline(std::cin, user);
+                std::string msgNum;
                 std::cout << "Nachrichtennummer zum Löschen: ";
                 std::getline(std::cin, msgNum);
-                payload = m_validator.serializeDel(user, msgNum);
+                payload = m_validator.serializeDel(msgNum); 
                 break;
             }
             case 5: 
@@ -88,10 +106,13 @@ void ClientUI::run(ClientSocket& client)
             }
             default:
                 std::cout << "Ungültige Auswahl. Bitte wähle 1-5.\n";
+                validChoice = false;
                 continue;
         }
 
-       if (!client.sendData(payload)) 
+        if (!validChoice) continue;
+
+        if (!socket_.sendData(payload)) 
         {
             std::cout << "Konnte Daten nicht senden.\n";
             break;
@@ -99,7 +120,7 @@ void ClientUI::run(ClientSocket& client)
 
         if (choice == 2) 
         {
-            std::string countStr = client.readline();
+            std::string countStr = socket_.readline();
             std::cout << "<< " << countStr << "\n";
             
             int count = 0;
@@ -111,20 +132,20 @@ void ClientUI::run(ClientSocket& client)
 
             for (int i = 0; i < count; ++i) 
             {
-                std::string subject = client.readline();
+                std::string subject = socket_.readline();
                 std::cout << "<< " << subject << "\n";
             }
         }
         else if (choice == 3) 
         {
-            std::string response = client.readline();
+            std::string response = socket_.readline();
             std::cout << "<< " << response << "\n";
     
             if (response.rfind("OK", 0) == 0) 
             {
                 while (true) 
                 {
-                    std::string line = client.readline();
+                    std::string line = socket_.readline();
                     if (line.empty() || line == "." || line == ".\n") 
                     {
                         break;
@@ -138,7 +159,7 @@ void ClientUI::run(ClientSocket& client)
             std::string response;
             while (true) 
             {
-                response = client.readline();
+                response = socket_.readline();
                 if (response.empty() || response == ".\n" || response == ".") 
                 {
                     break;
@@ -151,6 +172,29 @@ void ClientUI::run(ClientSocket& client)
             }
         }
 
+        if (choice == 5) {
+            break;
+        }
+
     } 
-    while (choice != 5);
+    while (true);
+}
+
+void ClientUI::handleLogin() {
+    std::string username, password;
+    std::cout << "LDAP Username: ";
+    std::getline(std::cin, username);
+
+    password = TerminalInput::readHiddenPassword("Passwort: ");
+
+    std::string message = "LOGIN\n" + username + "\n" + password + "\n";
+    socket_.sendData(message); 
+
+    std::string response = socket_.readline();
+    if (response.find("OK") != std::string::npos) {
+        isLoggedIn_ = true;
+        std::cout << "Login erfolgreich!" << std::endl;
+    } else {
+        std::cout << "Login fehlgeschlagen (ERR)." << std::endl;
+    }
 }

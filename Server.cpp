@@ -6,11 +6,13 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <thread>
 
 Server::Server(int port, const std::string& spoolDir)
-    : port_(port), spoolDir_(spoolDir), spooler_(spoolDir), serverSocket_(-1), running_(false) {}
+    : port_(port), spoolDir_(spoolDir), spooler_(spoolDir), serverSocket_(-1), running_(false),ldapAuth_(), blacklist_() {}
 
 Server::~Server() {
+    running_ = false;
     if (serverSocket_ != -1) {
         close(serverSocket_);
     }
@@ -37,14 +39,42 @@ void Server::sendResponse(int clientSocket, const std::string& response) {
     send(clientSocket, response.c_str(), response.length(), 0);
 }
 
-void Server::handleClient(int clientSocket) {
+void Server::handleClient(int clientSocket, const std::string& clientIp) {
+    bool isAuthenticated = false;
+    std::string loggedInUser;
+
     while (true) {
         std::string command;
         if (!readLine(clientSocket, command) || command.empty()) {
             break;
         }
 
-        if (command == "SEND") {
+        if (command == "LOGIN") {
+            std::string username, password;
+            if (!readLine(clientSocket, username) ||
+                !readLine(clientSocket, password)) {
+                break;
+            }
+
+            if (blacklist_.isBlocked(clientIp)) {
+                std::cerr << "[BLACKLIST] Blocked login attempt from IP: " << clientIp << std::endl;
+                sendResponse(clientSocket, "ERR\n");
+                continue;
+            }
+
+            if (ldapAuth_.authenticate(username, password)) {
+                blacklist_.resetAttempts(clientIp);
+                isAuthenticated = true;
+                loggedInUser = username;
+                sendResponse(clientSocket, "OK\n");
+            } else {
+                blacklist_.recordFailedAttempt(clientIp);
+                std::cerr << "[AUTH] Failed login for user '" << username
+                          << "' from IP " << clientIp << std::endl;
+                sendResponse(clientSocket, "ERR\n");
+            }
+        }
+        else if (command == "SEND") {
             std::string sender, receiver, subject;
             if (!readLine(clientSocket, sender) ||
                 !readLine(clientSocket, receiver) ||
@@ -64,7 +94,8 @@ void Server::handleClient(int clientSocket) {
                 message += line + "\n";
             }
 
-            if (success &&
+            if (isAuthenticated &&
+                success &&
                 ProtocolSerializerValidator::validateUsername(sender) &&
                 ProtocolSerializerValidator::validateUsername(receiver) &&
                 ProtocolSerializerValidator::validateSubject(subject)) {
@@ -81,7 +112,7 @@ void Server::handleClient(int clientSocket) {
             std::string username;
             if (!readLine(clientSocket, username)) break;
 
-            if (ProtocolSerializerValidator::validateUsername(username)) {
+            if (isAuthenticated && ProtocolSerializerValidator::validateUsername(username)) {
                 std::vector<std::string> subjects = spooler_.listSubjects(username);
                 std::string res = std::to_string(subjects.size()) + "\n";
                 for (const auto& subj : subjects) {
@@ -100,7 +131,8 @@ void Server::handleClient(int clientSocket) {
             try {
                 int msgNum = std::stoi(msgNumStr);
                 std::string sender, receiver, subject, content;
-                if (ProtocolSerializerValidator::validateUsername(username) &&
+                if (isAuthenticated &&
+                    ProtocolSerializerValidator::validateUsername(username) &&
                     spooler_.readMessage(username, msgNum, sender, receiver, subject, content)) {
                     std::string res = "OK\n" + sender + "\n" + receiver + "\n" + subject + "\n" + content + ".\n";
                     sendResponse(clientSocket, res);
@@ -118,7 +150,8 @@ void Server::handleClient(int clientSocket) {
 
             try {
                 int msgNum = std::stoi(msgNumStr);
-                if (ProtocolSerializerValidator::validateUsername(username) &&
+                if (isAuthenticated &&
+                    ProtocolSerializerValidator::validateUsername(username) &&
                     spooler_.deleteMessage(username, msgNum)) {
                     sendResponse(clientSocket, "OK\n");
                 } else {
@@ -158,7 +191,7 @@ void Server::start() {
         return;
     }
 
-    if (listen(serverSocket_, 5) < 0) {
+    if (listen(serverSocket_, 10) < 0) {
         std::cerr << "Listen failed" << std::endl;
         return;
     }
@@ -174,6 +207,11 @@ void Server::start() {
             if (!running_) break;
             continue;
         }
-        handleClient(clientSocket);
+
+        char ipBuf[INET_ADDRSTRLEN] = {0};
+        inet_ntop(AF_INET, &clientAddr.sin_addr, ipBuf, sizeof(ipBuf));
+        std::string clientIp(ipBuf);
+
+        std::thread(&Server::handleClient, this, clientSocket, clientIp).detach();
     }
 }

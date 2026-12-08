@@ -59,7 +59,7 @@ bool ClientSocket::connectToServer(std::string ip, int port)
 bool ClientSocket::sendData(std::string data) {
     if (m_socket == -1) return false;
     
-    if (send(m_socket, data.c_str(), data.length(), 0) == -1) 
+    if (::send(m_socket, data.c_str(), data.length(), 0) == -1) 
     {
         std::perror("send error");
         return false;
