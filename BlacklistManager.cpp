@@ -1,13 +1,13 @@
 #include "BlacklistManager.h"
 
-BlacklistManager::BlacklistManager() {}
+BlacklistManager::BlacklistManager() = default;
 
-BlacklistManager::~BlacklistManager() {}
+BlacklistManager::~BlacklistManager() = default;
 
 bool BlacklistManager::isBlocked(const std::string& ip) {
     std::lock_guard<std::mutex> lock(m_mutex);
 
-    auto it = m_clients.find(ip);
+    const auto it = m_clients.find(ip);
     if (it == m_clients.end()) 
     {
         return false;

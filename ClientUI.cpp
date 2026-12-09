@@ -5,7 +5,7 @@
 
 ClientUI::ClientUI(ClientSocket& socket) : socket_(socket), isLoggedIn_(false) {}
 
-void ClientUI::printMenu() 
+void ClientUI::printMenu() const
 {
     std::cout << "\n=== TW-Mailer Pro Client ===" << std::endl;
     if (!isLoggedIn_) {
@@ -46,13 +46,13 @@ void ClientUI::run()
             continue;
         }
 
-        std::string payload = "";
+        std::string payload;
         bool validChoice = true;
 
         switch (choice) 
         {
             case 1: { 
-                std::string receiver, subject, message = "", line;
+                std::string receiver, subject, message, line;
                 
                 std::cout << "Empfänger (max. 8 Zeichen): ";
                 std::getline(std::cin, receiver);
@@ -75,12 +75,12 @@ void ClientUI::run()
                     message += line + "\n";
                 }
 
-                payload = m_validator.serializeSend(receiver, subject, message);
+                payload = ProtocolSerializerValidator::serializeSend(receiver, subject, message);
                 break;
             }
             case 2: 
             {
-                payload = m_validator.serializeList();
+                payload = ProtocolSerializerValidator::serializeList();
                 break;
             }
             case 3:
@@ -88,7 +88,7 @@ void ClientUI::run()
                 std::string msgNum;
                 std::cout << "Nachrichtennummer: ";
                 std::getline(std::cin, msgNum);
-                payload = m_validator.serializeRead(msgNum); 
+                payload = ProtocolSerializerValidator::serializeRead(msgNum);
                 break;
             }
             case 4:
@@ -96,12 +96,12 @@ void ClientUI::run()
                 std::string msgNum;
                 std::cout << "Nachrichtennummer zum Löschen: ";
                 std::getline(std::cin, msgNum);
-                payload = m_validator.serializeDel(msgNum); 
+                payload = ProtocolSerializerValidator::serializeDel(msgNum);
                 break;
             }
             case 5: 
             { 
-                payload = m_validator.serializeQuit();
+                payload = ProtocolSerializerValidator::serializeQuit();
                 break;
             }
             default:
@@ -181,11 +181,11 @@ void ClientUI::run()
 }
 
 void ClientUI::handleLogin() {
-    std::string username, password;
+    std::string username;
     std::cout << "LDAP Username: ";
     std::getline(std::cin, username);
 
-    password = TerminalInput::readHiddenPassword("Passwort: ");
+    std::string password = TerminalInput::readHiddenPassword("Passwort: ");
 
     std::string message = "LOGIN\n" + username + "\n" + password + "\n";
     socket_.sendData(message); 

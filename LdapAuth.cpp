@@ -6,9 +6,9 @@
 LdapAuth::LdapAuth(const std::string& host, int port)
     : m_host(host), m_port(port) {}
 
-LdapAuth::~LdapAuth() {}
+LdapAuth::~LdapAuth() = default;
 
-bool LdapAuth::authenticate(const std::string& username, const std::string& password) {
+bool LdapAuth::authenticate(const std::string& username, const std::string& password) const {
     if (username.empty() || password.empty()) {
         return false;
     }
@@ -35,8 +35,8 @@ bool LdapAuth::authenticate(const std::string& username, const std::string& pass
    
    std::string dn = "uid=" + username + ",ou=People,dc=technikum-wien,dc=at";
 
-    struct berval cred;
-    cred.bv_val = (char*)password.c_str();
+    struct berval cred{};
+    cred.bv_val = const_cast<char *>(password.c_str());
     cred.bv_len = password.length();
 
     rc = ldap_sasl_bind_s(ld, dn.c_str(), LDAP_SASL_SIMPLE, &cred, nullptr, nullptr, nullptr);

@@ -18,7 +18,7 @@ ClientSocket::~ClientSocket()
     closeConnection();
 }
 
-bool ClientSocket::connectToServer(std::string ip, int port) 
+bool ClientSocket::connectToServer(const std::string& ip, const int port)
 {
     //Socket erstellen 
     m_socket = socket(AF_INET, SOCK_STREAM, 0);
@@ -28,8 +28,8 @@ bool ClientSocket::connectToServer(std::string ip, int port)
         return false;
     }
 
-    //Adresse initialisierenn
-    struct sockaddr_in address;
+    //Adresse initialisieren
+    struct sockaddr_in address{};
     std::memset(&address, 0, sizeof(address));
     address.sin_family = AF_INET;
     address.sin_port = htons(port);
@@ -44,7 +44,7 @@ bool ClientSocket::connectToServer(std::string ip, int port)
 
     //Verbindung aufbauen
     std::cout << "Verbinde mit Server " << ip << ":" << port << "...\n";
-    if (connect(m_socket, (struct sockaddr*)&address, sizeof(address)) == -1) 
+    if (connect(m_socket, reinterpret_cast<struct sockaddr *>(&address), sizeof(address)) == -1)
     {
         std::perror("Connect error - no server available");
         close(m_socket);
@@ -56,7 +56,7 @@ bool ClientSocket::connectToServer(std::string ip, int port)
     return true;
 }
 
-bool ClientSocket::sendData(std::string data) {
+bool ClientSocket::sendData(const std::string& data) const {
     if (m_socket == -1) return false;
     
     if (::send(m_socket, data.c_str(), data.length(), 0) == -1) 
@@ -67,20 +67,19 @@ bool ClientSocket::sendData(std::string data) {
     return true;
 }
 
-std::string ClientSocket::readline() 
-{
+std::string ClientSocket::readline() const {
     if (m_socket == -1) 
     {
         std::cerr << "Konnte nicht lesen: Kein Socket verbunden\n";
         return "";
     }
-    std::string result = "";
+    std::string result;
     char currentBuffer;
     
     while (true) 
     {
         int bytesRead = recv(m_socket, &currentBuffer, 1, 0);
-        if (bytesRead == 1) 
+        if (bytesRead == 1)
         {
             result += currentBuffer;
             if (currentBuffer == '\n') 

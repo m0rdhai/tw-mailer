@@ -10,9 +10,9 @@ public:
     ClientSocket();
     ~ClientSocket();
     void closeConnection();
-    bool connectToServer(std::string ip, int port);
-    bool sendData(std::string data);
-    std::string readline();
+    bool connectToServer(const std::string &ip, int port);
+    bool sendData(const std::string &data) const;
+    std::string readline() const;
 
 private:
     int m_socket;

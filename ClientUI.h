@@ -8,7 +8,7 @@ class ClientUI {
 public:
     ClientUI(ClientSocket& socket);
     void run();
-    void printMenu();
+    void printMenu() const;
 
     void handleLogin();
     void handleSend();

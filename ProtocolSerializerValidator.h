@@ -5,15 +5,15 @@
 
 class ProtocolSerializerValidator {
 public:
-    static bool validateUsername(std::string username);
-    static bool validateSubject(std::string subject);
+    static bool validateUsername(const std::string& username);
+    static bool validateSubject(const std::string &subject);
 
-    std::string serializeLogin(std::string username, std::string password);
-    std::string serializeQuit();
-    std::string serializeList();
-    std::string serializeRead(std::string messageNumber);
-    std::string serializeDel(std::string messageNumber);
-    std::string serializeSend(std::string receiver, std::string subject, std::string message);
+    static std::string serializeLogin(const std::string &username, const std::string &password);
+    static std::string serializeQuit();
+    static std::string serializeList();
+    static std::string serializeRead(const std::string& messageNumber);
+    static std::string serializeDel(const std::string& messageNumber);
+    static std::string serializeSend(const std::string& receiver, const std::string& subject, const std::string& message);
 };
 
 #endif // PROTOCOL_SERIALIZER_VALIDATOR_H

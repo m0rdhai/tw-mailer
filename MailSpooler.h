@@ -16,10 +16,10 @@ private:
 
 public:
     explicit MailSpooler(const std::string& spoolDir);
-    bool saveMessage(const std::string& sender, const std::string& receiver, const std::string& subject, const std::string& message);
-    std::vector<std::string> listSubjects(const std::string& username);
-    bool readMessage(const std::string& username, int messageNum, std::string& outSender, std::string& outReceiver, std::string& outSubject, std::string& outContent);
-    bool deleteMessage(const std::string& username, int messageNum);
+    bool saveMessage(const std::string& sender, const std::string& receiver, const std::string& subject, const std::string& message) const;
+    std::vector<std::string> listSubjects(const std::string& username) const;
+    bool readMessage(const std::string& username, int messageNum, std::string& outSender, std::string& outReceiver, std::string& outSubject, std::string& outContent) const;
+    bool deleteMessage(const std::string& username, int messageNum) const;
 };
 
 #endif // MAIL_SPOOLER_H

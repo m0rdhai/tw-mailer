@@ -7,7 +7,7 @@ std::string TerminalInput::readHiddenPassword(const std::string& prompt) {
     std::cout << prompt;
     std::string password;
     
-    termios oldt;
+    termios oldt{};
     tcgetattr(STDIN_FILENO, &oldt);
     
     termios newt = oldt;
