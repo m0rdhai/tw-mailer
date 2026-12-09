@@ -7,6 +7,13 @@
 #include "LdapAuth.h"
 #include "BlacklistManager.h"
 
+struct ClientSession {
+    int clientSocket = -1;
+    std::string clientIp;
+    bool isAuthenticated = false;
+    std::string loggedInUser;
+};
+
 class Server {
 private:
     int port_;
@@ -17,14 +24,15 @@ private:
     LdapAuth ldapAuth_;
     BlacklistManager blacklist_;
 
-    bool readLine(int clientSocket, std::string& outLine);
-    void sendResponse(int clientSocket, const std::string& response);
+    static bool readLine(int clientSocket, std::string& outLine);
+    static void sendResponse(int clientSocket, const std::string& response);
     void handleClient(int clientSocket, const std::string& clientIp);
 
 public:
     Server(int port, const std::string& spoolDir);
     ~Server();
     void start();
+    void stop();
 };
 
 #endif // SERVER_H

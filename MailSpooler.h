@@ -4,10 +4,13 @@
 #include <string>
 #include <vector>
 #include <filesystem>
+#include <mutex>
 
 class MailSpooler {
 private:
     std::string spoolDir_;
+    mutable std::mutex spoolMutex_;
+
     std::filesystem::path getUserDir(const std::string& username) const;
     std::vector<std::filesystem::path> getSortedUserFiles(const std::string& username) const;
 
