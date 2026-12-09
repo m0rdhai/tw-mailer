@@ -2,24 +2,23 @@
 #define CLIENT_UI_H
 
 #include "ClientSocket.h"
-#include "ProtocolSerializerValidator.h"
 
+/**
+ * Interactive terminal menu.
+ */
 class ClientUI {
 public:
-    ClientUI(ClientSocket& socket);
+    explicit ClientUI(ClientSocket& socket);
     void run();
     void printMenu() const;
-
-    void handleLogin();
-    void handleSend();
-    void handleList();
-    void handleRead();
-    void handleDel();
+    bool handleLogin();
+    bool handleSend() const;
+    bool handleList() const;
+    bool handleRead() const;
+    bool handleDel() const;
 
 private:
-    ProtocolSerializerValidator m_validator;
-    
-    ClientSocket& socket_;    
+    ClientSocket& socket_;
     bool isLoggedIn_;
 };
 

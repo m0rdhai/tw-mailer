@@ -3,6 +3,9 @@
 
 #include <string>
 
+/**
+ * Terminal input helpers.
+ */
 class TerminalInput {
 public:
     static std::string readHiddenPassword(const std::string& prompt);

@@ -2,20 +2,24 @@
 #define CLIENT_SOCKET_H
 
 #include <string>
-#include <sys/types.h>
 
+/**
+ * Blocking TCP client socket wrapper with buffered line reading.
+ */
 class ClientSocket {
-
 public:
     ClientSocket();
     ~ClientSocket();
     void closeConnection();
-    bool connectToServer(const std::string &ip, int port);
-    bool sendData(const std::string &data) const;
-    std::string readline() const;
+    bool connectToServer(const std::string& ip, int port);
+    bool sendData(const std::string& data) const;
+    bool readline(std::string& outLine) const;
 
 private:
+    static constexpr size_t MAX_LINE_LENGTH = 65536;
+
     int m_socket;
+    mutable std::string m_readBuffer;
 };
 
 #endif
