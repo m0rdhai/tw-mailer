@@ -10,7 +10,7 @@
 #include <arpa/inet.h>
 
 Server::Server(int port, const std::string& spoolDir)
-    : port_(port), spoolDir_(spoolDir), spooler_(spoolDir), serverSocket_(-1), running_(false){}
+    : port_(port), spoolDir_(spoolDir), spooler_(spoolDir), serverSocket_(-1), running_(false), ldapAuth_(), blacklist_() {}
 
 Server::~Server() {
     stop();
@@ -77,13 +77,21 @@ void Server::handleClient(int clientSocket, const std::string& clientIp) {
                 continue;
             }
 
-            bool authSuccess = true; // Stub until Person A finishes LdapAuth
+            if (blacklist_.isBlocked(session.clientIp)) {
+                std::cerr << "[BLACKLIST] Blocked login attempt from IP: " << session.clientIp << std::endl;
+                sendResponse(session.clientSocket, "ERR\n");
+                continue;
+            }
 
-            if (authSuccess) {
+            if (ldapAuth_.authenticate(username, password)) {
+                blacklist_.resetAttempts(session.clientIp);
                 session.isAuthenticated = true;
                 session.loggedInUser = username;
                 sendResponse(session.clientSocket, "OK\n");
             } else {
+                blacklist_.recordFailedAttempt(session.clientIp);
+                std::cerr << "[AUTH] Failed login for user '" << username
+                          << "' from IP " << session.clientIp << std::endl;
                 sendResponse(session.clientSocket, "ERR\n");
             }
         }

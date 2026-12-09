@@ -4,6 +4,8 @@
 #include <string>
 #include <atomic>
 #include "MailSpooler.h"
+#include "LdapAuth.h"
+#include "BlacklistManager.h"
 
 struct ClientSession {
     int clientSocket = -1;
@@ -19,9 +21,10 @@ private:
     MailSpooler spooler_;
     int serverSocket_;
     std::atomic<bool> running_;
+    LdapAuth ldapAuth_;
+    BlacklistManager blacklist_;
 
     static bool readLine(int clientSocket, std::string& outLine);
-
     static void sendResponse(int clientSocket, const std::string& response);
     void handleClient(int clientSocket, const std::string& clientIp);
 

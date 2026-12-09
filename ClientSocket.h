@@ -13,7 +13,6 @@ public:
     bool connectToServer(std::string ip, int port);
     bool sendData(std::string data);
     std::string readline();
-  
 
 private:
     int m_socket;
